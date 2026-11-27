@@ -60,6 +60,8 @@ group's experiment artifacts outside GitHub.
 - `src/m3/export_parquet.py`: six-table export, validation and dataset card.
 - `src/m3/feature_evidence.py`: feature evidence on reviewed labels, no-match causes and MRR@5 ceiling.
 - `src/m3/split_dataset.py`: exact manifest-based individual subsets and upload ZIPs.
+- `src/m3/propose_manual_replacements.py`: same-range replacement drafts for manual papers below the 20-match floor.
+- `src/requirements.txt`: Python dependencies for M1-M3.
 - `tests/`: unit and integration-contract tests for the M1-M3 modules.
 
 ## Environment
@@ -75,7 +77,7 @@ cd HCMUS_CSC14119_Group8_arXivProject
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r src/requirements.txt
 ```
 
 If PowerShell blocks activation, use `.\.venv\Scripts\python.exe` in place of
@@ -623,7 +625,7 @@ The schemas in `src/m3/parquet_schema.py` follow the official
 [M1](https://hcmus-cs-ta.github.io/lab-book/intro-ds/statement/crawling/),
 [M2](https://hcmus-cs-ta.github.io/lab-book/intro-ds/statement/parsing/), and
 [M3](https://hcmus-cs-ta.github.io/lab-book/intro-ds/statement/matching/)
-column specifications. Install the updated `requirements.txt` first.
+column specifications. Install the updated `src/requirements.txt` first.
 
 ### Step 1: export the five source tables
 
