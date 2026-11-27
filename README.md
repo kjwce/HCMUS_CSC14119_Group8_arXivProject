@@ -3,13 +3,12 @@
 This repository keeps the source code of Milestones 1, 2, and 3 separately. Raw and
 processed corpora stay outside GitHub.
 
-Shared group dataset: [Group 8 arXiv corpus on Hugging Face](https://huggingface.co/datasets/hngx1016/HCMUS_CSC14119_Group8_arxiv).
-The six configurations contain the corpus tables and matching predictions;
-the dataset card includes the model selection and evaluation reports.
-For the Moodle data submission, each student uploads the data belonging to
-their assigned range as a separate public dataset on their own personal account,
-as instructed by the lab. The 25,000-paper aggregate is the shared reference
-copy; use **Step 4: split by original assignment** before individual uploads.
+The [shared 25,000-paper dataset](https://huggingface.co/datasets/hngx1016/HCMUS_CSC14119_Group8_arxiv)
+contains the corpus and predictions from the archived experiment. See
+[M3 results after the Q&A correction](#m3-results-after-the-qa-correction)
+for the revised experiment. For the Moodle data submission, each student uses
+**Step 4: split by original assignment** and uploads their assigned range as
+a separate public dataset on their personal Hugging Face account.
 
 ## Start here
 
@@ -30,12 +29,11 @@ sections **in that order**. If M1/M2 are already complete, reuse those outputs;
 there is no need to crawl again. If a reviewed modelling handoff is already
 available, start at **Generate features** using that handoff unchanged.
 
-To inspect the published dataset, use the Hugging Face link above; training and
-API credentials are not required just to view it. To reproduce the exact
-experiment, obtain the group's frozen `handoff_ngoc_v2` package or its reviewed
-CSV inputs and original automatic pool. These working inputs are not included
-in the GitHub source repository. A new shortlist or new labels constitute a new
-experiment and may yield different results.
+To reproduce a specific run, use its frozen modelling handoff. The commands
+below use `handoff_ngoc_v2` as an example path. For the Q&A-corrected results,
+use the corrected handoff or its five label CSVs and fixed automatic pool,
+described in the results section. These working inputs are kept with the
+group's experiment artifacts outside GitHub.
 
 ## Repository layout
 
@@ -91,8 +89,8 @@ Check the installation from the repository root:
 python -m unittest discover -s tests -v
 ```
 
-The equivalent shorter command is `python -m pytest -q`. The integrated code
-passed 100 tests when the current workflow was checked.
+The equivalent shorter command is `python -m pytest -q`. The full test suite
+passed all 105 tests after the Q&A correction.
 
 ## Run Milestone 1
 
@@ -276,14 +274,21 @@ python -m src.m3.run_m3 build-manual-package `
   --output-dir "D:\m3_work\manual_label_package"
 ```
 
-For the supported full-coverage workflow, annotate **every exported entry** of
-each selected publication; each paper must have at least 20 reviewed entries.
-The minimum of 20 alone does not provide the complete label coverage required
-by this feature/training/export pipeline. Set `match_status` to `matched` and
+Each manual paper must have at least **20 entries matched to a valid reference**.
+The group's full-coverage workflow records a decision on every exported entry.
+An entry with `no_match` does not count toward the 20-match floor. Set `match_status` to `matched` and
 fill `groundtruth_arxiv_id` with one ID
 from the corresponding reference file, or set `match_status` to `no_match` and
 leave the ground-truth field empty. Candidate references never cross publication
 boundaries.
+
+For the November M3 Q&A correction, `python -m src.m3.propose_manual_replacements
+--help` describes how to build a separate replacement draft using the original
+range manifests and local M1/M2 metadata. It preserves qualifying submitted rows,
+excludes the original automatic pool and records evidence in
+`match_evidence.csv`. Rows marked `AI_DRAFT:` include tentative matches and
+unresolved entries. Members should compare them with the source metadata and
+record their review before treating the draft as manually verified.
 
 #### Manual label format and evidence
 
@@ -335,8 +340,10 @@ python -m src.m3.run_m3 validate-auto-labels `
 ### 5. Import reviewed labels and freeze the modelling handoff
 
 After the five reviewed range CSVs are available, validate them against M1/M2,
-freeze the publication split, and calibrate automatic acceptance thresholds on
-manual **train only**. The manual pool is taken from the reviewed submissions,
+then freeze the publication split. By default, automatic acceptance thresholds
+are calibrated on manual **Train only**. Add `--fixed-matcher` to use the preset
+threshold of 0.68 and margin of 0.05 without fitting them to the supplied labels.
+The manual pool is taken from the submitted CSVs,
 so an approved replacement of a range's papers is reflected in the new split.
 Place the reviewed files in `ok_entries/` with the exact names
 `r1_manual_entries.csv` through `r5_manual_entries.csv`. The importer validates
@@ -365,8 +372,8 @@ least 98% manual-Train match precision; if no setting qualifies, the code retain
 the baseline and records that fallback in `matcher_calibration.json`. This is
 an empirical training criterion, not a guarantee on unseen papers. Holdout
 labels are used only for diagnostics. Automatic labels are heuristic silver
-labels; the reviewed manual pool includes AI-assisted annotation and human
-review, so it is not an independent purely human benchmark.
+labels. The handoff records papers with AI-assisted rows awaiting independent
+human review in `unreviewed_ai_assisted_papers`.
 
 Use the handoff's `labels.jsonl` and `partitions.jsonl` together for all following
 commands. Do not mix them with earlier standalone split files. With seed 14119,
@@ -450,6 +457,9 @@ Train pairs (`plots/feature_distributions_*.png`). These plots support analysis
 of how match and nonmatch pairs differ; they are not evidence of causation.
 
 ### Feature evidence on reviewed labels
+
+The figures in this section use the archived handoff. To regenerate them for the
+corrected run, supply that run's handoff to `feature_evidence`.
 
 The Train plots are dominated by automatic labels, which the matcher derives
 partly from title similarity. To check that the features are not merely
@@ -576,11 +586,11 @@ lexicographic reference-ID tie breaking. Candidate lists are padded with nulls
 only when a paper has fewer than five candidates. IDs and ground truths retain
 their string/null representation, including leading/trailing zeroes.
 
-Primary MRR@5 averages reciprocal rank over **all labelled entries**, so a
-no-match entry contributes zero. Matched-only MRR and Hit@1/Hit@5 are reported
-separately. Manual and automatic scores are reported separately because the
-automatic labels are heuristic silver labels. With no-match entries, an all-entry
-MRR below 1 can occur even when every matched entry is ranked first.
+Following the [M3 Q&A, question 4](https://docs.google.com/spreadsheets/d/11UDWf52DitCDrV386WkYK0ZySqTGQSCRnEwQ37u9uyQ/edit?gid=1061532440&range=C5#gid=1061532440),
+primary MRR@5 and model selection count only entries with a known correct
+reference. A known reference missing from the top five scores zero.
+`mrr_at_5_all_entries` retains the previous denominator as a diagnostic.
+Manual and automatic scores are separate because automatic labels are heuristic.
 
 ```powershell
 python -m src.m3.evaluate `
@@ -809,7 +819,49 @@ Replace `predictions` with `papers`, `references`, `elements`, `hierarchy` or
 `bibtex` to select another configuration. The published dataset is usable
 through the library independently of the browser Viewer service.
 
-## Reported experiment
+## M3 results after the Q&A correction
+
+The corrected run used the original M1/M2 corpus and five assignment ranges.
+All 25 papers in the manual pool have at least 20 matched entries. Seven
+papers were replaced within their original ranges. Their labels were matched
+and checked with AI assistance, and independent human review has yet to be
+recorded. The automatic pool uses 500 papers per range and the predefined matcher
+operating point (`--fixed-matcher`). The two pools contain distinct papers.
+
+| Label pool | Papers | Labelled entries | Matched entries | No match |
+| --- | ---: | ---: | ---: | ---: |
+| Manual pool | 25 | 969 | 660 | 309 |
+| Automatic pool | 2,500 | 107,882 | 52,932 | 54,950 |
+
+The split uses citing-paper IDs and seed 14119. Train contains 2,505 papers.
+Validation and Test each contain five manual and five automatic papers. The
+logistic SGD model with alpha 0.0001 was selected on Validation. Its equally
+weighted manual and automatic Validation MRR@5 was 1.000000, tied with the
+fixed heuristic baseline.
+
+| Test label source | Entries | Known references | MRR@5 |
+| --- | ---: | ---: | ---: |
+| Manual pool | 194 | 115 | 1.000000 |
+| Automatic pool | 270 | 129 | 0.996124 |
+| Combined | 464 | 244 | 0.997951 |
+
+Of the 244 entries with a known correct reference, 243 ranked it first and
+one ranked it second. The primary MRR@5 excludes the other 220 Test entries.
+These group-level results use the corrected split and denominator.
+
+The export contains 108,851 prediction rows across the five personal-range
+datasets. Each includes the five corpus tables for its range and the
+`predictions` configuration. For the same run, reuse the corrected frozen
+handoff with the feature, training and export commands above. To rebuild that
+handoff, use its five label CSVs and the corresponding 2,500-paper automatic pool
+and labels, set `--fixed-matcher`, and write to a fresh output directory.
+
+## Archived experiment before the Q&A correction
+
+The published run below used the earlier all-entry denominator and counted
+reviewed rows toward the manual minimum. Its published artifacts still record
+that experiment. On its existing Test predictions, the Q&A metric is 1.000000
+over 185 matched entries. A corrected label pool requires a fresh split and run.
 
 These numbers describe the frozen reviewed handoff and completed model run
 published with the shared aggregate dataset. They are **group-level** results,
@@ -861,7 +913,7 @@ selection was saved before Test evaluation.
 | Automatic | 144 | 83 | 61 | 0.576389 | 1.000000 |
 | Combined | 303 | 185 | 118 | 0.610561 | 1.000000 |
 
-Each no-match entry contributes zero to the primary score. All matched Test
+In the archived all-entry calculation, each no-match entry contributes zero. All matched Test
 entries ranked their ground-truth reference first in this run, which does not
 imply that the system solves no-match detection or generalizes perfectly.
 The automatic labels come from heuristics, the reviewed manual labels include
@@ -883,7 +935,7 @@ it does not certify missing-reference labels.
 
 ### Analysis of the results
 
-**The score is at its ceiling.** With the primary definition, a no-match
+**The archived all-entry score is at its ceiling.** With that definition, a no-match
 entry always scores 0, so all-entry MRR@5 can never exceed the share of
 entries that have a ground truth. The run reaches that bound exactly on Test
 and Validation:

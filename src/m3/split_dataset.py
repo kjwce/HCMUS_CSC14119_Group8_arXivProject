@@ -196,6 +196,9 @@ def write_card(output, name, ids, report, source_repo):
               "can have unequal holdout counts, including zero rows in a particular partition.", "",
               "| Modelling partition | Prediction rows |", "| --- | ---: |"]
     lines += [f"| {part} | {report['prediction_partitions'].get(part, 0):,} |" for part in ("train", "valid", "test")]
+    if report.get("group_has_unreviewed_ai_assisted_papers"):
+        lines += ["", "This dataset comes from a provisional group experiment. "
+                  "The replacement papers were checked using AI assistance and their human review has not been recorded."]
     lines += ["", "## Provenance and limitations", "",
               f"Full group corpus and group-level model reports: https://huggingface.co/datasets/{source_repo}", "",
               "Source metadata and LaTeX were collected from arXiv; reference metadata came from Semantic Scholar. "
@@ -304,6 +307,7 @@ def split_dataset(args):
                         "source_sha256": source_hashes, "projection": "arxiv_id membership in original M1 manifest",
                         "all_row_values_and_order_verified": True, "model_retrained": False,
                         "predictions_and_partitions_unchanged": True, "row_counts": report["row_counts"]}
+        report["group_has_unreviewed_ai_assisted_papers"] = bool(source_report.get("unreviewed_ai_assisted_papers"))
         _atomic_text(path / "schema.json", json.dumps(describe_schemas(), indent=2) + "\n")
         _atomic_text(path / "export_report.json", json.dumps(report, indent=2) + "\n")
         _atomic_text(path / "range_report.json", json.dumps(range_report, indent=2) + "\n")

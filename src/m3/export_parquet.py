@@ -346,12 +346,16 @@ def write_card(dataset: Path, report):
         if baseline and abs(selected["validation_objective"] - baseline["validation_objective"]) < 1e-12:
             lines.extend(["", "The selected trained model ties the fixed baseline on Validation; no improvement over that baseline is claimed."])
         lines.extend(["", "### Held-out Test", "", metrics["definition"], "",
-                      "| Label source | Entries | Matched | No match | MRR@5 (all) | MRR@5 (matched only) |",
+                      "| Label source | Entries | Matched | No match | MRR@5 (known references) | All-entry diagnostic |",
                       "| --- | ---: | ---: | ---: | ---: | ---: |"])
         groups = dict(metrics["by_partition_source"]["test"])
         groups["combined"] = metrics["by_partition"]["test"]
         for name, values in groups.items():
-            lines.append(f"| {name} | {values['entries']} | {values['matched_entries']} | {values['no_match_entries']} | {values['mrr_at_5']:.6f} | {values['mrr_at_5_matched_only']:.6f} |")
+            known = values["mrr_at_5_matched_only"]
+            all_entries = values.get("mrr_at_5_all_entries", values["mrr_at_5"])
+            known_text = f"{known:.6f}" if known is not None else "N/A"
+            all_text = f"{all_entries:.6f}" if all_entries is not None else "N/A"
+            lines.append(f"| {name} | {values['entries']} | {values['matched_entries']} | {values['no_match_entries']} | {known_text} | {all_text} |")
         lines.extend(["", *[f"- {item}" for item in metrics["limitations"]], "",
                       "Full reports: `model_selection.json`, `matching_metrics.json`, `model_training_report.json`.", ""])
     _atomic_text(dataset / "README.md", "\n".join(lines))
@@ -567,6 +571,10 @@ def document_model(args):
                 for source, target in sources.items()}
     if contents["model_selection.json"]["selected_model"] != contents["matching_metrics.json"]["selected_model"]:
         raise ValueError("Model selection and metric reports disagree")
+    unreviewed = contents["matching_metrics.json"].get("unreviewed_ai_assisted_papers")
+    if unreviewed:
+        report["unreviewed_ai_assisted_papers"] = unreviewed
+        _atomic_text(args.dataset / "export_report.json", json.dumps(report, indent=2) + "\n")
     for name, content in contents.items():
         _atomic_text(args.dataset / name, json.dumps(content, ensure_ascii=False, indent=2) + "\n")
     write_card(args.dataset, report)

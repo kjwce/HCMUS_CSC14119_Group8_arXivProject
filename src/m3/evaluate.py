@@ -1,4 +1,4 @@
-"""Entry-level MRR@5, retaining no-match entries in the primary denominator."""
+"""Entry-level MRR@5 over entries with an identified reference."""
 
 from __future__ import annotations
 
@@ -21,12 +21,13 @@ def reciprocal_rank(truth, candidates):
 
 def summarize(rows):
     matched = [row for row in rows if row["groundtruth_arxiv_id"] is not None]
-    values = [reciprocal_rank(row["groundtruth_arxiv_id"], [row[f"cand_{i}"] for i in range(1, 6)]) for row in rows]
+    values = [reciprocal_rank(row["groundtruth_arxiv_id"], [row[f"cand_{i}"] for i in range(1, 6)]) for row in matched]
     total = sum(values)
     return {
         "entries": len(rows), "matched_entries": len(matched), "no_match_entries": len(rows) - len(matched),
-        "mrr_at_5": total / len(rows) if rows else None,
+        "mrr_at_5": total / len(matched) if matched else None,
         "mrr_at_5_matched_only": total / len(matched) if matched else None,
+        "mrr_at_5_all_entries": total / len(rows) if rows else None,
         "hit_at_1_matched": sum(value == 1 for value in values) / len(matched) if matched else None,
         "hit_at_5_matched": sum(value > 0 for value in values) / len(matched) if matched else None,
     }
@@ -50,7 +51,7 @@ def evaluate_predictions(predictions, labels, partition=None):
     rows = list(actual.values())
     partitions = sorted({r["partition"] for r in rows})
     report = {
-        "definition": "Mean reciprocal rank over ALL labelled entries; no_match contributes zero. Matched-only scores are supplementary.",
+        "definition": "MRR@5 averages entries with a known correct reference. A missed known reference scores zero. Entries without a correct reference are excluded from the primary denominator.",
         "overall": summarize(rows),
         "by_partition": {name: summarize([r for r in rows if r["partition"] == name]) for name in partitions},
         "by_partition_source": {
@@ -64,9 +65,9 @@ def evaluate_predictions(predictions, labels, partition=None):
 def validation_objective(report):
     """Balance manual and automatic validation sources, not their row counts."""
     sources = report["by_partition_source"]["valid"]
-    values = [sources[source]["mrr_at_5"] for source in ("manual", "automatic") if sources[source]["entries"]]
+    values = [sources[source]["mrr_at_5"] for source in ("manual", "automatic") if sources[source]["mrr_at_5"] is not None]
     if not values:
-        raise ValueError("No Validation entries for model selection")
+        raise ValueError("No Validation entries with known references for model selection")
     return sum(values) / len(values)
 
 

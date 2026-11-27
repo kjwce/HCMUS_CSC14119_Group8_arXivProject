@@ -113,7 +113,7 @@ def write_plots(output, columns, x, y, comparison, results):
     for offset, source in ((-.18, "manual"), (.18, "automatic")):
         ax.bar(positions + offset, [groups[part][source]["mrr_at_5"] or 0 for part in ("train", "valid", "test")], width=.36, label=source)
     ax.set_xticks(positions, ["Train", "Valid", "Test"])
-    ax.set_ylabel("MRR@5 (all labelled entries)")
+    ax.set_ylabel("MRR@5 (entries with known references)")
     ax.set_ylim(0, 1)
     ax.legend()
     fig.tight_layout()
@@ -172,7 +172,7 @@ def train(args):
     chosen = max([row for row in comparison if row["name"] in bundles], key=lambda row: row["validation_objective"])
     bundle = bundles[chosen["name"]]
     selection = {
-        "selected_model": chosen["name"], "criterion": "mean manual/automatic Validation MRR@5 over all labelled entries",
+        "selected_model": chosen["name"], "criterion": "mean manual/automatic Validation MRR@5 over entries with known references",
         "comparison": comparison, "seed": args.seed,
         "train_pair_counts": {"negative": int(counts[0]), "positive": int(counts[1])},
         "tree_sampling": {"all_train_positives": int(tree_counts[1]), "uniform_train_negatives": int(tree_counts[0])},
@@ -187,7 +187,14 @@ def train(args):
     write_predictions(args.output, predictions)
     metrics = evaluate_predictions(predictions, labels)
     metrics["selected_model"] = chosen["name"]
-    metrics["limitations"] = ["Automatic labels are silver labels from string heuristics.", "Manual labels include AI assistance and human review; not an independent purely human benchmark.", "Only five manual and five automatic publications form each holdout; estimates have limited support."]
+    metrics["limitations"] = ["Automatic labels are silver labels from string heuristics.", "The manual-pool inputs may include AI-assisted labels. Consult the handoff manifest for human review status.", "Only five manual and five automatic publications form each holdout; estimates have limited support."]
+    handoff_manifest = args.handoff / "handoff_manifest.json"
+    if handoff_manifest.is_file():
+        provenance = json.loads(handoff_manifest.read_text(encoding="utf-8"))
+        draft_papers = provenance.get("unreviewed_ai_assisted_papers", [])
+        if draft_papers:
+            metrics["unreviewed_ai_assisted_papers"] = draft_papers
+            metrics["limitations"].append("This provisional run includes replacement labels generated with AI assistance that still await human review.")
     _atomic_text(args.output / "metrics.json", json.dumps(metrics, indent=2) + "\n")
     errors = [row for row in predictions if row["partition"] == "test" and row["groundtruth_arxiv_id"] is not None and row["cand_1"] != row["groundtruth_arxiv_id"]]
     _atomic_jsonl(args.output / "test_error_cases.jsonl", errors)

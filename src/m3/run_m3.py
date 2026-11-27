@@ -68,7 +68,7 @@ def _atomic_text(path: Path, content: str) -> None:
             temporary.unlink()
 
 
-def _read_label_index(path: Path) -> dict[str, set[str]]:
+def _read_label_index(path: Path, *, matched_only: bool = False) -> dict[str, set[str]]:
     result: dict[str, set[str]] = {}
     seen_rows: set[tuple[str, str]] = set()
     with path.open(encoding="utf-8") as handle:
@@ -90,7 +90,9 @@ def _read_label_index(path: Path) -> dict[str, set[str]]:
                     f"Duplicate label for {arxiv_id}/{citation_key} at {path}:{line_number}"
                 )
             seen_rows.add(row_key)
-            result.setdefault(arxiv_id, set()).add(citation_key)
+            keys = result.setdefault(arxiv_id, set())
+            if not matched_only or normalize_arxiv_id(row.get("groundtruth_arxiv_id")):
+                keys.add(citation_key)
     return result
 
 
@@ -389,12 +391,10 @@ Hai file `manual_entries_all.csv` và `manual_references_all.csv` là bản tổ
 
 ## 3. Số lượng bắt buộc
 
-Mỗi range có 5 paper. Với MỖI paper (`arxiv_id`), phải gán ít nhất 20 BibTeX.
-Như vậy mỗi thành viên nộp tối thiểu 5 x 20 = 100 nhãn.
-
-Khuyến khích gán toàn bộ các dòng nếu có thời gian. Nếu chỉ làm đúng 20 dòng,
-hãy lấy 20 dòng đầu tiên của từng `arxiv_id` theo thứ tự sẵn có; không được chỉ
-chọn các dòng dễ vì sẽ làm tập đánh giá bị thiên lệch.
+Mỗi range có 5 paper. Mỗi paper (`arxiv_id`) cần ít nhất 20 BibTeX entry
+ghép được với reference đúng, tương đương tối thiểu 100 cặp mỗi thành viên.
+Rà toàn bộ dòng theo thứ tự sẵn có. Các dòng `no_match` vẫn được ghi nhận
+để đối chiếu với dữ liệu đã crawl và không tính vào ngưỡng 20 cặp.
 
 ## 4. Cách làm trong Excel hoặc Google Sheets
 
@@ -505,9 +505,8 @@ Mỗi thành viên chỉ gửi lại file:
 rX_manual_entries.csv
 ```
 
-Không cần gửi lại file references. Đức sẽ gom 5 file entries, kiểm tra tối thiểu
-25 paper/500 nhãn và chuyển cho Hưng kiểm tra tự động trước khi giao dữ liệu cho
-Ngọc làm model.
+Gửi file entries để Đức gom 5 range, kiểm tra 25 paper và ít nhất 20 cặp ghép
+đúng ở từng paper, rồi chuyển bộ nhãn đã rà cho Hưng và Ngọc.
 """
     _atomic_text(output_dir / "README_GAN_NHAN.md", instructions)
     _atomic_text(output_dir / "HUONG_DAN_GAN_NHAN.txt", instructions)
@@ -603,7 +602,7 @@ def command_audit_shortlist(args: argparse.Namespace) -> int:
 
 
 def command_split(args: argparse.Namespace) -> int:
-    manual_index = _read_label_index(Path(args.manual_labels))
+    manual_index = _read_label_index(Path(args.manual_labels), matched_only=True)
     automatic_index = _read_label_index(Path(args.automatic_labels))
     too_small = {
         arxiv_id: len(keys)
@@ -615,7 +614,7 @@ def command_split(args: argparse.Namespace) -> int:
             f"{arxiv_id} ({count})" for arxiv_id, count in sorted(too_small.items())[:5]
         )
         raise ValueError(
-            f"Manual publications need at least {args.minimum_manual_entries} labelled entries; "
+            f"Manual publications need at least {args.minimum_manual_entries} valid matches; "
             f"too few: {sample}"
         )
     rows = split_publications(

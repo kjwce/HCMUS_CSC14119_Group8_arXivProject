@@ -25,6 +25,16 @@ from .validation import validate_automatic_labels
 
 
 BASELINE = (0.68, 0.05)
+MINIMUM_MANUAL_MATCHES = 20
+AI_DRAFT_NOTE_PREFIX = "AI_DRAFT:"
+AI_CHECKED_NOTE_PREFIX = "AI_CHECKED:"
+
+
+def validate_manual_match_counts(counts):
+    insufficient = {pid: count for pid, count in counts.items() if count < MINIMUM_MANUAL_MATCHES}
+    if insufficient:
+        details = ", ".join(f"{pid} ({count})" for pid, count in sorted(insufficient.items()))
+        raise ValueError(f"Each manual paper needs at least {MINIMUM_MANUAL_MATCHES} valid matches: {details}")
 
 
 def validate_label_row(row: dict[str, str], candidate_ids: set[str]) -> str | None:
@@ -47,6 +57,7 @@ def import_reviewed_labels(entries_dir: Path, m1_index, m2_index):
     labels = []
     pool = []
     papers_seen: set[str] = set()
+    match_counts = {}
     for range_number in range(1, 6):
         range_name = f"r{range_number}"
         source = entries_dir / f"{range_name}_manual_entries.csv"
@@ -77,8 +88,8 @@ def import_reviewed_labels(entries_dir: Path, m1_index, m2_index):
             bib = {entry.citation_key: entry for entry in entries}
             candidates = {ref.ref_arxiv_id for ref in references}
             keys = set()
-            if len(source_rows) < 20:
-                raise ValueError(f"Fewer than 20 reviewed labels for {pid}")
+            match_counts[pid] = 0
+            draft_rows = 0
             for line_number, row in source_rows:
                 key = row["citation_key"]
                 if key in keys or key not in bib:
@@ -97,6 +108,11 @@ def import_reviewed_labels(entries_dir: Path, m1_index, m2_index):
                 if normalize_doi(row["bib_doi"]) != entry.doi:
                     raise ValueError(f"Original DOI changed at {source}:{line_number}")
                 groundtruth = validate_label_row(row, candidates)
+                match_counts[pid] += groundtruth is not None
+                assisted_draft = row["annotator_notes"].startswith(
+                    (AI_DRAFT_NOTE_PREFIX, AI_CHECKED_NOTE_PREFIX)
+                )
+                draft_rows += assisted_draft
                 labels.append({
                     "arxiv_id": pid,
                     "citation_key": key,
@@ -107,6 +123,7 @@ def import_reviewed_labels(entries_dir: Path, m1_index, m2_index):
                     "source_file": source.name,
                     "source_row": line_number,
                     "annotator_notes": row["annotator_notes"],
+                    "annotation_provenance": "ai_assisted_unreviewed" if assisted_draft else "submitted_csv",
                 })
             metadata_path = m1_index[pid] / "metadata.json"
             metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
@@ -117,8 +134,11 @@ def import_reviewed_labels(entries_dir: Path, m1_index, m2_index):
                 "bibtex_entries": len(entries),
                 "arxiv_references": len(references),
                 "reviewed_labels": len(source_rows),
-                "selection_source": "reviewed_csv_submission",
+                "matched_labels": match_counts[pid],
+                "unreviewed_ai_rows": draft_rows,
+                "selection_source": "ai_assisted_replacement_draft" if draft_rows else "reviewed_csv_submission",
             })
+    validate_manual_match_counts(match_counts)
     return sorted(labels, key=lambda x: (x["arxiv_id"], x["citation_key"])), pool
 
 
@@ -211,12 +231,21 @@ def build(args):
             if label is not None:
                 row["reviewed_groundtruth"] = label["groundtruth_arxiv_id"]
                 samples[partition_map[pid]].append(row)
-    calibration = calibrate(samples["train"])
+    calibration_source = "manual/train only"
+    if getattr(args, "fixed_matcher", False):
+        calibration_source = "predefined baseline"
+        calibration = {
+            "selected": {"threshold": BASELINE[0], "minimum_margin": BASELINE[1]},
+            "selection_reason": "Keep the predefined automatic matcher for the Q&A revision.",
+            "grid": [],
+        }
+    else:
+        calibration = calibrate(samples["train"])
     threshold = calibration["selected"]["threshold"]
     margin = calibration["selected"]["minimum_margin"]
     report = {
         "seed": args.seed,
-        "calibration_source": "manual/train only",
+        "calibration_source": calibration_source,
         "train_publications": sorted(x for x in manual_ids if partition_map[x] == "train"),
         "baseline": {"threshold": BASELINE[0], "minimum_margin": BASELINE[1]},
         **calibration,
@@ -240,7 +269,7 @@ def build(args):
         row["groundtruth_arxiv_id"] = new_groundtruth
         row["accepted"] = new_groundtruth is not None
         row["match_status"] = "matched" if row["accepted"] else "no_match"
-        row["calibration_source"] = "manual/train"
+        row["calibration_source"] = calibration_source
         row["calibration_threshold"] = threshold
         row["calibration_minimum_margin"] = margin
     report["automatic_labels_changed"] = changes
@@ -287,6 +316,8 @@ def build(args):
         "manual_labels": len(manual),
         "manual_match_counts": dict(Counter(row["match_status"] for row in manual)),
         "manual_range_counts": dict(Counter(row["range"] for row in pool)),
+        "manual_matches_per_paper": {row["arxiv_id"]: row["matched_labels"] for row in pool},
+        "unreviewed_ai_assisted_papers": [row["arxiv_id"] for row in pool if row["unreviewed_ai_rows"]],
         "partition_publications": dict(Counter(f"{r['label_source']}/{r['partition']}" for r in partitions)),
         "partition_labels": dict(Counter(f"{r['label_source']}/{r['partition']}" for r in combined)),
         "automatic_integrity_before": integrity,
@@ -312,12 +343,11 @@ HANDOFF_GUIDE = """# Dữ liệu M3 giao Ngọc
 
 ## Bắt đầu
 
-Dùng `partitions.jsonl` trong gói này. Range 5 đã được Đức đổi sang
-2606.10734, 2606.10742, 2606.10758, 2606.10762, 2606.10791.
-Các file split/manual pool ngày trước không còn là bản hiện hành.
-
-Gói chứa 25 paper nhãn tay đã duyệt và 2.498 paper nhãn tự động. Mọi arXiv ID
-là STRING; giữ nguyên số 0 đầu/cuối, không đọc qua kiểu float hoặc Excel General.
+Dùng `partitions.jsonl` đi cùng `labels.jsonl` trong gói này. Xem
+`handoff_manifest.json` để biết số paper, số nhãn và danh sách
+`unreviewed_ai_assisted_papers`. Danh sách này có nội dung khi bộ nhãn còn
+cặp ghép đề xuất từ AI chưa được thành viên rà.
+Mọi arXiv ID là STRING. Giữ nguyên số 0 đầu/cuối khi mở dữ liệu.
 
 ## File cần cho feature và model
 
@@ -329,7 +359,7 @@ là STRING; giữ nguyên số 0 đầu/cuối, không đọc qua kiểu float h
 - `labels_train.jsonl`, `labels_valid.jsonl`, `labels_test.jsonl`: nhãn tách sẵn.
 - `partitions.jsonl`: chia theo paper, seed 14119; mỗi paper chỉ thuộc một tập.
 - `manual_labels.jsonl`, `automatic_labels.jsonl`: nhãn chi tiết để truy nguồn.
-- `matcher_calibration.json`: ngưỡng được chọn chỉ bằng manual-train.
+- `matcher_calibration.json`: ngưỡng matcher, nguồn chọn ngưỡng và các số liệu đối chiếu.
 - `handoff_manifest.json`: số lượng, cấu hình và checksum nguồn.
 - `reviewed_csv/`: bản sao nguyên vẹn 5 CSV Đức đã gửi để truy lại nhãn.
 
@@ -368,15 +398,14 @@ Nếu xuất Parquet theo batch, lưu checkpoint để tiếp tục khi runtime 
 
 ## Giới hạn và nguồn gán nhãn
 
-CSV đã qua kiểm tra đủ số lượng, ID và metadata gốc; kiểm tra cấu trúc không
-bảo đảm mọi nhãn ngữ nghĩa đều đúng. Range 4 có trợ giúp AI và được Đức gửi lại
-sau bước duyệt. Không mô tả bộ nhãn này là hoàn toàn do người gán độc lập.
-Nếu yêu cầu nhãn tay độc lập, thành viên cần xác nhận lại các nhãn có AI hỗ trợ,
-đặc biệt phần holdout. Không tự đổi nhãn test theo dự đoán model để tăng điểm.
+CSV đã qua kiểm tra số lượng, ID và metadata gốc. Thành viên cần rà các cặp
+đề xuất để xác nhận nhãn ngữ nghĩa. Các dòng do AI hỗ trợ cần giữ thông tin
+nguồn gốc khi báo cáo. Dùng bằng chứng từ metadata để đánh giá nhãn Test.
 
-MRR@5 với entry không có đáp án cần theo quy ước trợ giảng xác nhận. Trong lúc
-chưa chốt, xuất đủ predictions và báo cả số entry matched/no_match; có thể lưu
-hai biến thể điểm (chỉ matched và toàn bộ với no_match tính 0), ghi rõ cách tính.
+Theo Q&A M3, mỗi paper nhãn tay cần tối thiểu 20 cặp ghép với reference đúng.
+MRR@5 chính chỉ tính entry có đáp án. Báo riêng số entry matched/no_match và
+giữ chỉ số trên toàn bộ entry như số liệu bổ sung khi cần so sánh với bản cũ.
+Các dòng AI_DRAFT hoặc AI_CHECKED chưa được thành viên xác nhận.
 """
 
 
@@ -389,6 +418,7 @@ def main():
     parser.add_argument("--automatic-labels", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=14119)
+    parser.add_argument("--fixed-matcher", action="store_true", help="Use the predefined heuristic thresholds without fitting them to labels")
     return build(parser.parse_args())
 
 

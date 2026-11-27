@@ -59,7 +59,7 @@ class ModellingPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             merge_labels(pairs, duplicate)
 
-    def test_mrr_counts_no_match_as_zero_and_rejects_missing_predictions(self):
+    def test_mrr_excludes_no_match_and_rejects_missing_predictions(self):
         self.assertEqual(reciprocal_rank("0804.4138", ["2406.18510", "0804.4138"]), .5)
         self.assertEqual(reciprocal_rank(None, [None] * 5), 0)
         labels, _ = handoff_labels(self.handoff)
@@ -67,7 +67,8 @@ class ModellingPipelineTests(unittest.TestCase):
         for row in self.labels:
             rows.append({"arxiv_id": row["arxiv_id"], "citation_key": row["citation_key"], "groundtruth_arxiv_id": row["groundtruth_arxiv_id"], "partition": row["partition"], "cand_1": "2406.18510", **{f"cand_{i}": None for i in range(2, 6)}})
         result = evaluate_predictions(rows, labels)
-        self.assertEqual(result["overall"]["mrr_at_5"], .5)
+        self.assertEqual(result["overall"]["mrr_at_5"], 1)
+        self.assertEqual(result["overall"]["mrr_at_5_all_entries"], .5)
         self.assertEqual(result["overall"]["mrr_at_5_matched_only"], 1)
         with self.assertRaisesRegex(ValueError, "coverage"):
             evaluate_predictions(rows[:-1], labels)

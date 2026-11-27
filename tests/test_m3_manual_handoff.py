@@ -1,9 +1,14 @@
 import unittest
 
-from src.m3.manual_handoff import calibrate, prediction, validate_label_row
+from src.m3.manual_handoff import calibrate, prediction, validate_label_row, validate_manual_match_counts
 
 
 class ManualHandoffTests(unittest.TestCase):
+    def test_manual_match_floor_rejects_all_shortfalls(self):
+        validate_manual_match_counts({"2603.00001": 20})
+        with self.assertRaisesRegex(ValueError, r"2603.00001 \(19\), 2603.00002 \(0\)"):
+            validate_manual_match_counts({"2603.00001": 19, "2603.00002": 0})
+
     def test_rejects_excel_truncated_id_and_no_match_with_id(self):
         with self.assertRaises(ValueError):
             validate_label_row({"match_status": "matched", "groundtruth_arxiv_id": "2406.1851"}, {"2406.18510"})
