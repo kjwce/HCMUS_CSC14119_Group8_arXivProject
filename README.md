@@ -823,10 +823,10 @@ through the library independently of the browser Viewer service.
 
 The corrected run used the original M1/M2 corpus and five assignment ranges.
 All 25 papers in the manual pool have at least 20 matched entries. Seven
-papers were replaced within their original ranges. Their labels were matched
-and checked with AI assistance, and independent human review has yet to be
-recorded. The automatic pool uses 500 papers per range and the predefined matcher
-operating point (`--fixed-matcher`). The two pools contain distinct papers.
+papers were replaced within their original ranges. Their labels were prepared
+with AI assistance. The team subsequently reviewed and approved the labels
+for all seven replacement papers. The automatic pool uses 500 papers per range
+and the preset thresholds (`--fixed-matcher`). The two pools contain distinct papers.
 
 | Label pool | Papers | Labelled entries | Matched entries | No match |
 | --- | ---: | ---: | ---: | ---: |
