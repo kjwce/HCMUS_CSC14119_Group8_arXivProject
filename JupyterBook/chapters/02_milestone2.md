@@ -519,11 +519,9 @@ T2 = m2.tables(S2)
 display(T2["coverage"])
 m2.plot_coverage(S2); plt.show()
 ```
-All 25,000 publications were processed without a parser failure (0 errors). At version level, 32,652 of 34,373 versions (94.99%) were parsed and 1,721 (5.01%) were empty. The empty share is stable across version indices, at roughly 5% for v1 and 3–4% for later versions, so late versions are not harder to parse than early ones. At paper level, about 16.7k of the 17.8k single-version
-papers were parsed. Among papers with several versions, most are fully parsed (for example 5.4k of 5.7k two-version papers), and only a small number are partially parsed (97 for two versions, 32 for three).
+All 25,000 publications were processed without a parser failure. At version level, 32,652 of 34,373 versions (94.99%) were parsed and 1,721 (5.01%) were empty. The empty share is about 5.3% for v1 and between 3.4% and 4.3% for later versions, so later versions are not harder to parse than early ones. At paper level, 16.7k of the 17.8k single-version papers were parsed. Among multi-version papers most are fully parsed (for example 5.4k of 5.7k two-version papers), and few are partially parsed (97 for two versions, 32 for three, 18 for four, 4 for five or more).
 
-**Interpretation.** The 5% gap does not come from parsing errors. It comes from versions that Milestone 1 delivered without a usable TeX source. These are recorded as empty, which includes 3 versions whose source folder is missing. The paper-level panel supports this: a paper's versions tend to be empty together, so for multi-version papers "no version parsed" is much more common
-than "partially parsed". The parse success rate of 100% only says that no paper crashed the parser, so version-level coverage is the more informative metric.
+**Interpretation:** The 5% gap does not come from parser errors. It comes from versions for which Milestone 1 delivered no usable TeX source; these are recorded as empty. The paper-level panel suggests that empty versions cluster within a paper. For two-version papers, 176 have no parsed version against 97 partially parsed. If emptiness were independent at about 5% per version, only about 15 such papers would be expected. For three or more versions the "none" and "partial" counts are of similar size, so the clustering is clearest for two-version papers. The 100% processing rate only means that no paper crashed the parser, so version-level coverage is the more informative metric.
 
 ```{note}
 Both panels use a logarithmic y-axis so that small categories remain visible; the exact counts are in the table above.
