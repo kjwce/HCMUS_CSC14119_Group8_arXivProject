@@ -3,12 +3,6 @@
 This repository keeps the source code of Milestones 1, 2, and 3 separately. Raw and
 processed corpora stay outside GitHub.
 
-The [shared 25,000-paper dataset](https://huggingface.co/datasets/hngx1016/HCMUS_CSC14119_Group8_arxiv)
-contains the corpus and predictions from the archived experiment. See
-[M3 results after the Q&A correction](#m3-results-after-the-qa-correction)
-for the revised experiment. For the Moodle data submission, each student uses
-**Step 4: split by original assignment** and uploads their assigned range as
-a separate public dataset on their personal Hugging Face account.
 
 ## Start here
 
