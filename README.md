@@ -282,9 +282,11 @@ For the November M3 Q&A correction, `python -m src.m3.propose_manual_replacement
 --help` describes how to build a separate replacement draft using the original
 range manifests and local M1/M2 metadata. It preserves qualifying submitted rows,
 excludes the original automatic pool and records evidence in
-`match_evidence.csv`. Rows marked `AI_DRAFT:` include tentative matches and
-unresolved entries. Members should compare them with the source metadata and
-record their review before treating the draft as manually verified.
+`match_evidence.csv`. The script pre-fills rows only from exact metadata
+evidence (an explicit arXiv ID, the same DOI, or an identical normalized title
+with a shared author surname) and tags them `AI_DRAFT:`, the tag name used in the
+code. Members compare every pre-filled row with the source metadata and record
+their review before the draft counts as manually verified.
 
 #### Manual label format and evidence
 
@@ -368,8 +370,8 @@ least 98% manual-Train match precision; if no setting qualifies, the code retain
 the baseline and records that fallback in `matcher_calibration.json`. This is
 an empirical training criterion, not a guarantee on unseen papers. Holdout
 labels are used only for diagnostics. Automatic labels are heuristic silver
-labels. The handoff records papers with AI-assisted rows awaiting independent
-human review in `unreviewed_ai_assisted_papers`.
+labels. The handoff lists papers whose pre-filled rows still await member
+review in `unreviewed_ai_assisted_papers`.
 
 Use the handoff's `labels.jsonl` and `partitions.jsonl` together for all following
 commands. Do not mix them with earlier standalone split files. With seed 14119,
@@ -510,8 +512,8 @@ What the numbers show:
   feature reaches AUC ≥ 0.998 on the reviewed manual pairs, the same level as on
   automatic pairs. The near-perfect separation in the Train plots is therefore
   not only an artefact of title-based silver labels. (The manual labels were
-  AI-assisted and then reviewed by people, so they are not a fully independent
-  benchmark.)
+  made by group members rather than an external annotator, so they are not a
+  fully independent benchmark.)
 - **Several title measures are kept because each fails differently.**
   Token-set and partial ratios saturate at 1.0 when one title is contained in
   the other. That is useful for shortened titles but misleading for short
@@ -819,9 +821,9 @@ through the library independently of the browser Viewer service.
 
 The corrected run used the original M1/M2 corpus and five assignment ranges.
 All 25 papers in the manual pool have at least 20 matched entries. Seven
-papers were replaced within their original ranges. Their labels were prepared
-with AI assistance. The team subsequently reviewed and approved the labels
-for all seven replacement papers. The automatic pool uses 500 papers per range
+papers were replaced within their original ranges. Their labels were pre-filled
+by `propose_manual_replacements.py` from exact metadata evidence, and the team
+then reviewed and approved the labels for all seven replacement papers. The automatic pool uses 500 papers per range
 and the preset thresholds (`--fixed-matcher`). The two pools contain distinct papers.
 
 | Label pool | Papers | Labelled entries | Matched entries | No match |
@@ -912,8 +914,8 @@ selection was saved before Test evaluation.
 In the archived all-entry calculation, each no-match entry contributes zero. All matched Test
 entries ranked their ground-truth reference first in this run, which does not
 imply that the system solves no-match detection or generalizes perfectly.
-The automatic labels come from heuristics, the reviewed manual labels include
-AI assistance, and each holdout has only five publications per source.
+The automatic labels come from heuristics, and each holdout has only five
+publications per source.
 
 Model-run timing was 227.053 seconds; feature preparation took 156.831 seconds.
 These timings exclude crawling, parsing, full-corpus Parquet export and upload.
@@ -987,7 +989,7 @@ no-match entries for downstream users, but it would not change MRR@5 as
 defined here.
 
 **Limits of these conclusions.** Each holdout has five publications per
-label source; the manual labels were AI-assisted before human review; the
+label source; the manual labels were made by group members; the
 feature evidence uses all 25 reviewed publications, including those in Train,
 and a 150-publication automatic sample. The numbers describe this corpus and
 run, not a guarantee for other data.
