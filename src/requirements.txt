@@ -14,7 +14,6 @@ bibtexparser>=1.4,<2
 # M3: explicit schemas, bounded Parquet export and readback validation.
 pyarrow>=18,<27
 
-# M3: Ngoc's feature recipe and classical supervised matching models.
 numpy>=1.26,<3
 pandas>=2.2,<4
 rapidfuzz>=3,<4

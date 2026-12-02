@@ -7,7 +7,7 @@ processed corpora stay outside GitHub.
 ## Start here
 
 Run all commands from the repository root. Examples below use **PowerShell**;
-replace the example `D:\path\to\...` and `D:\m3_work\...` paths with your own
+replace the example `..\...` and `D:\m3_data\...` paths with your own
 data locations. No path in this guide requires a particular member's computer.
 
 | Stage | Input | Main output |
@@ -23,41 +23,46 @@ sections **in that order**. If M1/M2 are already complete, reuse those outputs;
 there is no need to crawl again. If a reviewed modelling handoff is already
 available, start at **Generate features** using that handoff unchanged.
 
-To reproduce a specific run, use its frozen modelling handoff. The commands
-below use `handoff_ngoc_v2` as an example path. For the Q&A-corrected results,
-use the corrected handoff or its five label CSVs and fixed automatic pool,
-described in the results section. These working inputs are kept with the
-group's experiment artifacts outside GitHub.
+To reproduce a specific run, use its frozen modelling handoff. The commands below use `handoff` as an example directory. Use the corresponding reviewed label CSVs, automatic label pool, and configuration described in the results section. These inputs are stored with the group’s experiment artifacts outside the source repository.
 
-## Repository layout
-
-- `src/m1/scraper_m1.py`: resumable arXiv and Semantic Scholar crawler.
-- `src/m2/models.py`: shared `Node` contract.
-- `src/m2/gather.py`: root detection and transitive multi-file gathering.
-- `src/m2/hierarchy.py`: Document/heading/list/sentence/formula/figure tree builder.
-- `src/m2/normalize.py`: sentence splitting, cleanup and math/citation normalization.
-- `src/m2/bib.py`: `.bib`/`\\bibitem` extraction and cross-version deduplication.
-- `src/m2/store.py`: cross-version content deduplication and the `elements`,
-  `hierarchy`, and `bibtex` working tables.
-- `src/m2/run_m2.py`: resumable multiprocessing runner and corpus inventory command.
-- `src/m3/data.py`: strict M1-reference/M2-BibTeX readers and corpus inventory.
-- `src/m3/clean.py`: deterministic title, author, DOI, and arXiv-ID cleaning.
-- `src/m3/matcher.py`: auditable classic automatic labeller with per-field scores.
-- `src/m3/selection.py`: deterministic range-balanced manual-label shortlist.
-- `src/m3/audit.py`: metadata audit and final manual-pool recommendations.
-- `src/m3/split.py`: leakage-safe publication-level train/valid/test splitting.
-- `src/m3/run_m3.py`: M3 inventory, automatic-labelling, and split CLI.
-- `src/m3/manual_handoff.py`: reviewed-label import and frozen modelling inputs.
-- `src/m3/feature_engineering.py`: train-only TF-IDF and bounded feature export.
-- `src/m3/train_model.py`: classical model fitting and validation selection.
-- `src/m3/evaluate.py`, `src/m3/prediction.py`: MRR evaluation and top-five ranking.
-- `src/m3/export_parquet.py`: six-table export, validation and dataset card.
-- `src/m3/feature_evidence.py`: feature evidence on reviewed labels, no-match causes and MRR@5 ceiling.
-- `src/m3/split_dataset.py`: exact manifest-based individual subsets and upload ZIPs.
-- `src/m3/propose_manual_replacements.py`: same-range replacement drafts for manual papers below the 20-match floor.
-- `src/requirements.txt`: Python dependencies for M1-M3.
-- `tests/`: unit and integration-contract tests for the M1-M3 modules.
-
+## Repository tree
+```
+HCMUS_CSC14119_Group8_arXivProject/
+├── JupyterBook/                      # Milestone reports and analysis
+├── src/
+│   ├── m1/
+│   │   └── scraper_m1.py              # Resumable arXiv and Semantic Scholar crawler
+│   ├── m2/
+│   │   ├── models.py                  # Shared Node contract
+│   │   ├── gather.py                  # Root detection and multi-file gathering
+│   │   ├── hierarchy.py               # Document structure and element tree builder
+│   │   ├── normalize.py               # Sentence, math and citation normalization
+│   │   ├── bib.py                     # Bibliography extraction and deduplication
+│   │   ├── store.py                   # Cross-version deduplication and working tables
+│   │   └── run_m2.py                  # Resumable multiprocessing runner and inventory
+│   ├── m3/
+│   │   ├── data.py                    # M1/M2 readers and corpus inventory
+│   │   ├── clean.py                   # Title, author, DOI and arXiv-ID cleaning
+│   │   ├── matcher.py                 # Rule-based automatic labelling
+│   │   ├── selection.py               # Range-balanced manual-label shortlist
+│   │   ├── audit.py                   # Metadata audit and manual-pool recommendations
+│   │   ├── split.py                   # Publication-level train/valid/test splitting
+│   │   ├── run_m3.py                  # Inventory, automatic-labelling and split CLI
+│   │   ├── manual_handoff.py          # Reviewed-label import and frozen model inputs
+│   │   ├── feature_engineering.py     # Train-only TF-IDF and batched feature export
+│   │   ├── train_model.py             # Model training and validation-based selection
+│   │   ├── evaluate.py                # MRR evaluation
+│   │   ├── prediction.py              # Top-five candidate ranking
+│   │   ├── export_parquet.py          # Six-table export, validation and dataset card
+│   │   ├── feature_evidence.py        # Feature analysis, no-match causes and MRR ceiling
+│   │   ├── split_dataset.py           # Manifest-based individual datasets and ZIPs
+│   │   └── propose_manual_replacements.py
+│   │                                 # Replacement drafts for papers below 20 matches
+│   └── requirements.txt              # Python dependencies for M1–M3
+├── tests/                            # Unit and integration tests for M1–M3
+├── .gitignore                        # Files and directories excluded from Git
+└── README.md                         # Project overview, setup and execution instructions
+```
 ## Environment
 
 Python 3.11 or 3.12 is recommended; the reported model run used Python 3.12.7.
@@ -85,8 +90,7 @@ Check the installation from the repository root:
 python -m unittest discover -s tests -v
 ```
 
-The equivalent shorter command is `python -m pytest -q`. The full test suite
-passed all 105 tests after the Q&A correction.
+The equivalent shorter command is `python -m pytest -q`. 
 
 ## Run Milestone 1
 
@@ -95,7 +99,7 @@ download itself does not require a key.
 
 ```powershell
 $env:S2_API_KEY = "your-key"
-python -m src.m1.scraper_m1 --start 2603.05580 --end 2603.10579 --out "D:\path\to\m1_data"
+python -m src.m1.scraper_m1 --start xxxx.xxxx --end yyyy.yyyy --out "..\m1_data"
 ```
 
 Do not commit `s2_api_key.txt` or the output directory.
@@ -119,16 +123,12 @@ m1_data/
   logs/
 ```
 
-If input arrives as `.zip` or `.tar.gz`, extract it first. M2/M3 expect folders,
-not an archive path. For the group run, combine the **publication folders** from
-the five extracted `raw/` directories into one `m1_all/raw/`; do not put five
-range-level wrappers inside it. Check duplicate IDs before combining files.
-Keep each range's `manifest/papers.jsonl` separately for the manual shortlist.
+If input arrives as `.zip` or `.tar.gz`, extract it first. M2/M3 require directories rather than archive files. For a combined run, place all publication folders directly inside a shared `raw/` directory, without intermediate member or range folders. Check for duplicate publication IDs before merging. Keep each range’s `manifest/papers.jsonl` separately for manual-label selection.
 
 ```text
-m1_all/raw/<paper>/metadata.json
-m1_all/raw/<paper>/references.json
-m1_all/raw/<paper>/v1/...
+m1_data/raw/<paper>/metadata.json
+m1_data/raw/<paper>/references.json
+m1_data/raw/<paper>/v1/...
 ```
 
 ## Run Milestone 2
@@ -137,7 +137,7 @@ m1_all/raw/<paper>/v1/...
 
 ```powershell
 python -m src.m2.run_m2 `
-  --input "D:\path\to\m1_all\raw" `
+  --input "..\m1_data\raw" `
   --inventory
 ```
 
@@ -145,17 +145,17 @@ python -m src.m2.run_m2 `
 
 ```powershell
 python -m src.m2.run_m2 `
-  --input "D:\path\to\m1_all\raw" `
-  --output "D:\path\to\m2_schema3" `
+  --input "..\m1_data\raw" `
+  --output "..\m2_data" `
   --workers 2
 ```
 
 Use `--limit 20` for a sample run. A `_SUCCESS` marker makes later runs skip
 completed publications; pass `--force` to rebuild them.
 
-Add `--archive` to also pack the output folder into `m2_schema3.tar.gz`
+Add `--archive` to also pack the output folder into `m2_data.tar.gz`
 (next to the folder) when the run ends, ready to upload to Drive. Use
-`--archive "D:\path\to\m2_all.tar.gz"` to choose the file name. The folder is
+`--archive "..\m2_all.tar.gz"` to choose the file name. The folder is
 kept so a later run can still resume from it.
 
 The corpus-level `m2_stats.json` records paper success, version coverage,
@@ -169,7 +169,7 @@ used/unused files and include diagnostics.
 Each publication is written independently:
 
 ```text
-m2_schema3/<arxiv-id>/
+m2_data/<arxiv-id>/
 ├── elements.jsonl
 ├── hierarchy.jsonl
 ├── bibtex.jsonl
@@ -204,9 +204,9 @@ Audit the complete input before selecting any labelled publications:
 
 ```powershell
 python -m src.m3.run_m3 inventory `
-  --m1 "D:\path\to\m1_all\raw" `
-  --m2 "D:\path\to\m2_schema3" `
-  --out "D:\m3_work\publication_inventory.jsonl"
+  --m1 "..\m1_data\raw" `
+  --m2 "..\m2_data" `
+  --out "..\m3_data\publication_inventory.jsonl"
 ```
 
 Create ten manageable candidates per member range (five recommended and five
@@ -214,13 +214,13 @@ backups) from the inventory and the M1 manifests:
 
 ```powershell
 python -m src.m3.run_m3 manual-shortlist `
-  --inventory "D:\m3_work\publication_inventory.jsonl" `
-  --range-manifest "r1=D:\path\to\r1\manifest\papers.jsonl" `
-  --range-manifest "r2=D:\path\to\r2\manifest\papers.jsonl" `
-  --range-manifest "r3=D:\path\to\r3\manifest\papers.jsonl" `
-  --range-manifest "r4=D:\path\to\r4\manifest\papers.jsonl" `
-  --range-manifest "r5=D:\path\to\r5\manifest\papers.jsonl" `
-  --out "D:\m3_work\manual_shortlist.jsonl"
+  --inventory "..\m3_data\publication_inventory.jsonl" `
+  --range-manifest "r1=..\r1\manifest\papers.jsonl" `
+  --range-manifest "r2=..\r2\manifest\papers.jsonl" `
+  --range-manifest "r3=..\r3\manifest\papers.jsonl" `
+  --range-manifest "r4=..\r4\manifest\papers.jsonl" `
+  --range-manifest "r5=..\r5\manifest\papers.jsonl" `
+  --out "..\m3_data\manual_shortlist.jsonl"
 ```
 
 Audit those 50 candidates against the real M1/M2 records and create a
@@ -228,11 +228,11 @@ spreadsheet-friendly CSV with five final recommendations per range:
 
 ```powershell
 python -m src.m3.run_m3 audit-shortlist `
-  --m1 "D:\path\to\m1_all\raw" `
-  --m2 "D:\path\to\m2_schema3" `
-  --shortlist "D:\m3_work\manual_shortlist.jsonl" `
-  --out "D:\m3_work\manual_shortlist_audited.jsonl" `
-  --csv-out "D:\m3_work\manual_shortlist_audited.csv"
+  --m1 "..\m1_data\raw" `
+  --m2 "..\to\m2_data" `
+  --shortlist "..\m3_data\manual_shortlist.jsonl" `
+  --out "..\m3_data\manual_shortlist_audited.jsonl" `
+  --csv-out "..\m3_data\manual_shortlist_audited.csv"
 ```
 
 ### 2. Finalize the manual publication pool
@@ -243,9 +243,9 @@ five selected publications per range to the file required by later steps:
 
 ```powershell
 python -m src.m3.run_m3 finalize-manual-pool `
-  --audited-shortlist "D:\m3_work\manual_shortlist_audited.jsonl" `
+  --audited-shortlist "..\m3_data\manual_shortlist_audited.jsonl" `
   --per-range 5 `
-  --out "D:\m3_work\manual_pool.jsonl"
+  --out "..\m3_data\manual_pool.jsonl"
 ```
 
 Check that the output reports five ranges and 25 manual publications. Editing
@@ -264,10 +264,10 @@ Create separate entry/reference CSV files for the manual annotators:
 
 ```powershell
 python -m src.m3.run_m3 build-manual-package `
-  --m1 "D:\path\to\m1_all\raw" `
-  --m2 "D:\path\to\m2_schema3" `
-  --manual-pool "D:\m3_work\manual_pool.jsonl" `
-  --output-dir "D:\m3_work\manual_label_package"
+  --m1 "..\m1_data\raw" `
+  --m2 "..\m2_data" `
+  --manual-pool "..\m3_data\manual_pool.jsonl" `
+  --output-dir "..\m3_data\manual_label_package"
 ```
 
 Each manual paper must have at least **20 entries matched to a valid reference**.
@@ -278,15 +278,7 @@ from the corresponding reference file, or set `match_status` to `no_match` and
 leave the ground-truth field empty. Candidate references never cross publication
 boundaries.
 
-For the November M3 Q&A correction, `python -m src.m3.propose_manual_replacements
---help` describes how to build a separate replacement draft using the original
-range manifests and local M1/M2 metadata. It preserves qualifying submitted rows,
-excludes the original automatic pool and records evidence in
-`match_evidence.csv`. The script pre-fills rows only from exact metadata
-evidence (an explicit arXiv ID, the same DOI, or an identical normalized title
-with a shared author surname) and tags them `AI_DRAFT:`, the tag name used in the
-code. Members compare every pre-filled row with the source metadata and record
-their review before the draft counts as manually verified.
+To prepare replacement papers for the manual pool, run python -m src.m3.propose_manual_replacements --help for usage instructions. The script preserves qualifying labels, excludes papers in the automatic pool, and proposes matches using exact metadata evidence. Supporting evidence is recorded in `match_evidence.csv`. Members compare every pre-filled row with the source metadata and record their review before the draft counts as manually verified.
 
 #### Manual label format and evidence
 
@@ -321,18 +313,18 @@ provided the final manual publication IDs have already been fixed.
 
 ```powershell
 python -m src.m3.run_m3 auto-label `
-  --m1 "D:\path\to\m1_all\raw" `
-  --m2 "D:\path\to\m2_schema3" `
-  --manual-pool "D:\m3_work\manual_pool.jsonl" `
+  --m1 "..\m1_data\raw" `
+  --m2 "..\m2_data" `
+  --manual-pool "..\m3_data\manual_pool.jsonl" `
   --target-papers 2498 `
-  --pool-out "D:\m3_work\automatic_pool.jsonl" `
-  --out "D:\m3_work\automatic_labels.jsonl"
+  --pool-out "..\m3_data\automatic_pool.jsonl" `
+  --out "..\m3_data\automatic_labels.jsonl"
 
 python -m src.m3.run_m3 validate-auto-labels `
-  --m1 "D:\path\to\m1_all\raw" `
-  --m2 "D:\path\to\m2_schema3" `
-  --automatic-pool "D:\m3_work\automatic_pool.jsonl" `
-  --automatic-labels "D:\m3_work\automatic_labels.jsonl"
+  --m1 "..\m1_data\raw" `
+  --m2 "..\m2_data" `
+  --automatic-pool "..\m3_data\automatic_pool.jsonl" `
+  --automatic-labels "..\m3_data\automatic_labels.jsonl"
 ```
 
 ### 5. Import reviewed labels and freeze the modelling handoff
@@ -349,12 +341,12 @@ the five files, their M2 entry identities and same-paper reference targets.
 
 ```powershell
 python -m src.m3.manual_handoff `
-  --entries-dir "D:\path\to\ok_entries" `
-  --m1 "D:\path\to\m1_all\raw" `
-  --m2 "D:\path\to\m2_schema3" `
-  --automatic-pool "D:\m3_work\automatic_pool.jsonl" `
-  --automatic-labels "D:\m3_work\automatic_labels.jsonl" `
-  --output "D:\m3_work\handoff_ngoc_v2"
+  --entries-dir "..\ok_entries" `
+  --m1 "..\m1_data\raw" `
+  --m2 "..\m2_data" 
+  --automatic-pool "..\m3_data\automatic_pool.jsonl" `
+  --automatic-labels "..\m3_data\automatic_labels.jsonl" `
+  --output "..\m3_data\handoff"
 ```
 
 Use a new output directory per run. It contains the new manual pool, reviewed
@@ -399,9 +391,9 @@ outside GitHub. Use the frozen handoff from the previous section throughout.
 ### Generate features
 
 ```powershell
-python -m src.m3.feature_engineering prepare `
-  --handoff "D:\m3_work\handoff_ngoc_v2" `
-  --output "D:\m3_work\features_train_only_v1"
+python -m src.m3.feature_engineering prepare 
+  --handoff "..\m3_data\handoff" 
+  --output "..\m3_data\features_train"
 ```
 
 The handoff contains flat JSONL. All source/reference IDs remain strings and are
@@ -469,9 +461,9 @@ TF-IDF is fitted on the Train publications of that sample only.
 
 ```powershell
 python -m src.m3.feature_evidence `
-  --dataset "D:\m3_work\hf_dataset_v1" `
-  --manual "D:\m3_work\manual_csv" `
-  --output "D:\m3_work\feature_evidence.json"
+  --dataset "..\m3_data\hf_dataset" `
+  --manual "..\m3_data\manual_csv" `
+  --output "..\m3_data\feature_evidence.json"
 ```
 
 *AUC* is the single-feature ROC-AUC for separating true from false pairs;
@@ -548,10 +540,10 @@ What the numbers show:
 ### Fit and select models
 
 ```powershell
-python -m src.m3.train_model `
-  --features "D:\m3_work\features_train_only_v1" `
-  --handoff "D:\m3_work\handoff_ngoc_v2" `
-  --output "D:\m3_work\model_run_v1"
+python -m src.m3.train_model 
+  --features "..\m3_data\features_train" 
+  --handoff "..\m3_data\handoff" 
+  --output "..\m3_data\model_run"
 ```
 
 Two classical classifiers are compared:
@@ -584,27 +576,26 @@ lexicographic reference-ID tie breaking. Candidate lists are padded with nulls
 only when a paper has fewer than five candidates. IDs and ground truths retain
 their string/null representation, including leading/trailing zeroes.
 
-Following the [M3 Q&A, question 4](https://docs.google.com/spreadsheets/d/11UDWf52DitCDrV386WkYK0ZySqTGQSCRnEwQ37u9uyQ/edit?gid=1061532440&range=C5#gid=1061532440),
-primary MRR@5 and model selection count only entries with a known correct
+Primary MRR@5 and model selection count only entries with a known correct
 reference. A known reference missing from the top five scores zero.
 `mrr_at_5_all_entries` retains the previous denominator as a diagnostic.
 Manual and automatic scores are separate because automatic labels are heuristic.
 
 ```powershell
 python -m src.m3.evaluate `
-  --predictions "D:\m3_work\model_run_v1\predictions.jsonl" `
-  --handoff "D:\m3_work\handoff_ngoc_v2" `
-  --output "D:\m3_work\model_run_v1\metrics_rechecked.json"
+  --predictions "..\m3_data\model_run\predictions.jsonl" `
+  --handoff "..\m3_data\handoff" `
+  --output "..\m3_data\model_run\metrics_rechecked.json"
 ```
 
 Reproduce rankings from the frozen trained model without fitting again:
 
 ```powershell
 python -m src.m3.prediction `
-  --features "D:\m3_work\features_train_only_v1" `
-  --handoff "D:\m3_work\handoff_ngoc_v2" `
-  --model "D:\m3_work\model_run_v1\best_model.joblib" `
-  --output "D:\m3_work\predictions_reproduced"
+  --features "..\m3_data\features_train" `
+  --handoff "..\m3_data\handoff" `
+  --model "..\m3_data\model_run\best_model.joblib" `
+  --output "..\m3_data\predictions_reproduced"
 ```
 
 API references: [SGDClassifier](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.SGDClassifier.html),
@@ -630,9 +621,9 @@ Choose a new output directory. Existing outputs are never overwritten.
 
 ```powershell
 python -m src.m3.export_parquet export `
-  --m1 "D:\path\to\m1_all\raw" `
-  --m2 "D:\path\to\m2_schema3" `
-  --output "D:\m3_work\hf_dataset_v1"
+  --m1 "..\m1_data\raw" `
+  --m2 "..\m2_data" `
+  --output "..\m3_data\hf_dataset"
 ```
 
 The exporter streams bounded batches, writes Zstandard-compressed shards, and
@@ -642,7 +633,7 @@ Defaults are 8,192 rows per batch and 250,000 rows per shard; override with
 but is explicitly marked as limited and cannot become a final submission.
 
 ```text
-hf_dataset_v1/
+hf_dataset/
   README.md                 # HF dataset card: one configuration per present table
   schema.json               # six explicit column/type specifications
   export_report.json        # row counts, validation checks, storage, runtime
@@ -672,7 +663,7 @@ column still has its declared string/integer type.
 
 ### Step 2: add the trained model's predictions
 
-The training command above already produces `model_run_v1/predictions.jsonl`
+The training command above already produces `model_run/predictions.jsonl`
 and `predictions.parquet`. The exporter accepts JSONL, CSV UTF-8 or Parquet
 with **exactly** these columns:
 
@@ -689,10 +680,10 @@ Do not convert identifiers to floats or re-save CSV through Excel General mode.
 
 ```powershell
 python -m src.m3.export_parquet add-predictions `
-  --dataset "D:\m3_work\hf_dataset_v1" `
-  --input "D:\m3_work\model_run_v1\predictions.jsonl" `
-  --labels "D:\m3_work\handoff_ngoc_v2\labels.jsonl" `
-  --partitions "D:\m3_work\handoff_ngoc_v2\partitions.jsonl"
+  --dataset "..\m3_data\hf_dataset" `
+  --input "..\m3_data\model_run\predictions.jsonl" `
+  --labels "..\m3_data\handoff\labels.jsonl" `
+  --partitions "..\m3_data\handoff\partitions.jsonl"
 ```
 
 The command rejects unknown/duplicate entries, incomplete coverage, wrong
@@ -709,13 +700,13 @@ predictions by SHA-256 before copying the reports.
 
 ```powershell
 python -m src.m3.export_parquet document-model `
-  --dataset "D:\m3_work\hf_dataset_v1" `
-  --model-run "D:\m3_work\model_run_v1"
+  --dataset "..\m3_data\hf_dataset" `
+  --model-run "..\m3_data\model_run"
 ```
 
 ```powershell
 python -m src.m3.export_parquet validate `
-  --dataset "D:\m3_work\hf_dataset_v1"
+  --dataset "..\m3_data\hf_dataset"
 ```
 
 Check `ready_for_final_submission: true` in the validation output. The completed
@@ -731,13 +722,13 @@ Choose a new output folder:
 
 ```powershell
 python -m src.m3.split_dataset `
-  --dataset "D:\m3_work\hf_dataset_v1" `
-  --range-manifest "r1=D:\path\to\r1\manifest\papers.jsonl" `
-  --range-manifest "r2=D:\path\to\r2\manifest\papers.jsonl" `
-  --range-manifest "r3=D:\path\to\r3\manifest\papers.jsonl" `
-  --range-manifest "r4=D:\path\to\r4\manifest\papers.jsonl" `
-  --range-manifest "r5=D:\path\to\r5\manifest\papers.jsonl" `
-  --output "D:\m3_work\hf_datasets_by_range_v1"
+  --dataset "..\m3_data\hf_dataset" `
+  --range-manifest "r1=..\r1\manifest\papers.jsonl" `
+  --range-manifest "r2=..\r2\manifest\papers.jsonl" `
+  --range-manifest "r3=..\r3\manifest\papers.jsonl" `
+  --range-manifest "r4=..\r4\manifest\papers.jsonl" `
+  --range-manifest "r5=..\r5\manifest\papers.jsonl" `
+  --output "..\m3_data\hf_datasets_by_range"
 ```
 
 The result has `range_1_dataset/` through `range_5_dataset/`, five ZIPs under
@@ -776,7 +767,7 @@ source files or chat.
 ```powershell
 python -m pip install huggingface_hub
 hf auth login
-hf upload YOUR_USERNAME/YOUR_RANGE_DATASET "D:\m3_work\hf_datasets_by_range_v1\range_4_dataset" . `
+hf upload YOUR_USERNAME/YOUR_RANGE_DATASET "..\m3_data\hf_datasets_by_range\range_4_dataset" . `
   --repo-type dataset `
   --include "data/*/*.parquet" `
   --include "README.md" `
@@ -817,7 +808,7 @@ Replace `predictions` with `papers`, `references`, `elements`, `hierarchy` or
 `bibtex` to select another configuration. The published dataset is usable
 through the library independently of the browser Viewer service.
 
-## M3 results after the Q&A correction
+## M3 results 
 
 The corrected run used the original M1/M2 corpus and five assignment ranges.
 All 25 papers in the manual pool have at least 20 matched entries. Seven
@@ -853,17 +844,6 @@ datasets. Each includes the five corpus tables for its range and the
 handoff with the feature, training and export commands above. To rebuild that
 handoff, use its five label CSVs and the corresponding 2,500-paper automatic pool
 and labels, set `--fixed-matcher`, and write to a fresh output directory.
-
-## Archived experiment before the Q&A correction
-
-The published run below used the earlier all-entry denominator and counted
-reviewed rows toward the manual minimum. Its published artifacts still record
-that experiment. On its existing Test predictions, the Q&A metric is 1.000000
-over 185 matched entries. A corrected label pool requires a fresh split and run.
-
-These numbers describe the frozen reviewed handoff and completed model run
-published with the shared aggregate dataset. They are **group-level** results,
-not metrics for an individual range. They are observations, not promises for new data.
 
 ### Label pools and partitions
 
@@ -1011,25 +991,11 @@ The five source tables cover the full assigned corpus; predictions cover the
 
 ## Common issues
 
-- **`No module named src`**: change to the cloned repository root before running
-  `python -m src...`; activate the environment or use its Python executable.
-- **Missing `manual_pool.jsonl`**: run `finalize-manual-pool` after the shortlist
-  audit, or use the group's already frozen pool when reproducing its experiment.
-- **M2 schema mismatch**: use parser schema 3. For an older corpus, rebuild M2
-  with the current code into a new output directory before preparing M3 inputs.
-- **Identifier lost a trailing zero in Excel**: re-import the original CSV with
-  ID columns typed as text. Changing cell formatting after truncation does not
-  restore the lost value; use the original records to correct it.
-- **Existing output directory**: the M3 handoff, feature, training and export
-  commands protect existing artifacts. Choose a new directory for a new run;
-  M2 has its own `_SUCCESS`-based resume behavior.
-- **Not enough RAM**: use the documented batched feature/training commands.
-  Avoid `read_pairs()` on the full dataset or joining the entire Cartesian
-  matrix into one DataFrame.
-- **Colab runtime reset**: files under `/content` are temporary. Persist inputs
-  and completed outputs to Drive or download them; a saved notebook alone does
-  not preserve the runtime files. Use Linux paths and `!python -m ...` for CLI
-  calls instead of copying PowerShell backtick continuations into Python cells.
-- **Viewer is unavailable**: check the Files tab and try public streaming first.
-  A Viewer service error alone does not establish that the Parquet files are
-  corrupt; compare against the exporter validation report and config definitions.
+- **`No module named src`**: change to the cloned repository root before running `python -m src...`; activate the environment or use its Python executable.
+- **Missing `manual_pool.jsonl`**: run `finalize-manual-pool` after the shortlist audit, or use the group's already frozen pool when reproducing its experiment.
+- **M2 schema mismatch**: use parser schema 3. For an older corpus, rebuild M2 with the current code into a new output directory before preparing M3 inputs.
+- **Identifier lost a trailing zero in Excel**: re-import the original CSV with ID columns typed as text. Changing cell formatting after truncation does not restore the lost value; use the original records to correct it.
+- **Existing output directory**: the M3 handoff, feature, training and export commands protect existing artifacts. Choose a new directory for a new run; M2 has its own `_SUCCESS`-based resume behavior.
+- **Not enough RAM**: use the documented batched feature/training commands. Avoid `read_pairs()` on the full dataset or joining the entire Cartesian matrix into one DataFrame.
+- **Colab runtime reset**: files under `/content` are temporary. Persist inputs and completed outputs to Drive or download them; a saved notebook alone does not preserve the runtime files. Use Linux paths and `!python -m ...` for CLI calls instead of copying PowerShell backtick continuations into Python cells.
+- **Viewer is unavailable**: check the Files tab and try public streaming first. A Viewer service error alone does not establish that the Parquet files are corrupt; compare against the exporter validation report and config definitions.
